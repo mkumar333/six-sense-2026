@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SixSense">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%23185FA5'/><text y='68' x='50' text-anchor='middle' font-size='62' font-family='system-ui'>🏏</text></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%23185FA5'/><text y='68' x='50' text-anchor='middle' font-size='62' font-family='system-ui'>🏏</text></svg>">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f0;color:#1a1a1a;min-height:100vh}
+  .app{max-width:600px;margin:0 auto;padding:0 0 80px}
+
+  /* Header */
+  .hdr{background:#fff;padding:16px;border-bottom:1px solid #e8e8e0;position:sticky;top:0;z-index:100}
+  .hdr h1{font-size:18px;font-weight:600;color:#1a1a1a}
+  .hdr p{font-size:12px;color:#888;margin-top:2px}
+
+  /* Bottom Nav */
+  .nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e8e8e0;display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom)}
+  .nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 4px 8px;cursor:pointer;border:none;background:none;color:#888;font-size:10px;gap:4px}
+  .nav-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .nav-btn.active{color:#185FA5}
+  .nav-btn span{font-size:10px}
+
+  /* Panes */
+  .pane{display:none;padding:12px 16px}
+  .pane.active{display:block}
+
+  /* Stats */
+  .stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+  .stat-card{background:#fff;border-radius:12px;padding:14px;border:1px solid #e8e8e0}
+  .stat-card .lbl{font-size:11px;color:#888;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.4px}
+  .stat-card .val{font-size:26px;font-weight:600}
+
+  /* Match cards */
+  .match-card{background:#fff;border-radius:12px;padding:14px;margin-bottom:10px;border:1px solid #e8e8e0;position:relative;overflow:hidden}
+  .match-card.today{border-color:#185FA5}
+  .match-card.today::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:#185FA5}
+  .match-card.today{padding-left:18px}
+  .match-card.done{opacity:0.6}
+  .match-meta{font-size:11px;color:#999;margin-bottom:4px}
+  .match-teams{font-size:16px;font-weight:600;margin-bottom:4px}
+  .match-info{font-size:12px;color:#666}
+  .match-footer{display:flex;align-items:center;justify-content:space-between;margin-top:10px;flex-wrap:wrap;gap:6px}
+  .badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px}
+  .badge.upcoming{background:#E6F1FB;color:#185FA5}
+  .badge.today{background:#185FA5;color:#fff}
+  .badge.done{background:#f1f1ee;color:#888}
+  .chip{font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid #e8e8e0;color:#666}
+  .chip.ai{background:#EEEDFE;color:#534AB7;border-color:#EEEDFE}
+
+  /* Swap cards */
+  .swap-card{background:#fff;border-radius:12px;padding:14px;margin-bottom:10px;border:1px solid #e8e8e0}
+  .swap-match-title{font-size:13px;font-weight:600;margin-bottom:2px}
+  .swap-venue{font-size:11px;color:#999;margin-bottom:10px}
+  .swap-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .tag-out{background:#FCEBEB;color:#A32D2D;font-size:12px;font-weight:500;padding:5px 12px;border-radius:20px}
+  .tag-in{background:#E1F5EE;color:#0F6E56;font-size:12px;font-weight:500;padding:5px 12px;border-radius:20px}
+  .arrow{color:#999;font-size:18px}
+  .reason{font-size:12px;color:#666;line-height:1.5;margin-bottom:12px}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{font-size:13px;font-weight:500;padding:8px 16px;border-radius:10px;border:1px solid #e8e8e0;background:#fff;cursor:pointer;color:#1a1a1a}
+  .btn:active{opacity:0.7}
+  .btn.accept{background:#E1F5EE;color:#0F6E56;border-color:#E1F5EE}
+  .btn.override{background:#FAEEDA;color:#854F0B;border-color:#FAEEDA}
+  .btn.skip{background:#f5f5f0;border-color:#e8e8e0;color:#888}
+  .decided-label{font-size:12px;font-weight:600;padding:6px 12px;border-radius:8px;display:inline-block;margin-top:4px}
+  .decided-accept{background:#E1F5EE;color:#0F6E56}
+  .decided-override{background:#FAEEDA;color:#854F0B}
+  .decided-skip{background:#f5f5f0;color:#888}
+
+  /* Advisor */
+  .advisor-section{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;border:1px solid #e8e8e0}
+  .advisor-section label{font-size:13px;font-weight:500;display:block;margin-bottom:8px}
+  select{width:100%;font-size:14px;padding:10px 12px;border:1px solid #e8e8e0;border-radius:10px;background:#f9f9f7;color:#1a1a1a;-webkit-appearance:none;margin-bottom:12px}
+  textarea{width:100%;min-height:100px;font-size:14px;padding:10px 12px;border:1px solid #e8e8e0;border-radius:10px;resize:vertical;font-family:-apple-system,sans-serif;background:#f9f9f7;color:#1a1a1a;margin-bottom:10px}
+  textarea:focus,select:focus{outline:none;border-color:#185FA5}
+  .ai-btn{width:100%;font-size:15px;font-weight:600;padding:13px;border-radius:12px;border:none;background:#185FA5;color:#fff;cursor:pointer;letter-spacing:0.2px}
+  .ai-btn:active{opacity:0.85}
+  .ai-btn:disabled{background:#ccc}
+  .ai-response{background:#f5f5f0;border-radius:10px;padding:14px;font-size:13px;line-height:1.7;color:#1a1a1a;margin-top:12px;white-space:pre-wrap;border:1px solid #e8e8e0}
+  .note{font-size:11px;color:#aaa;margin-top:8px;line-height:1.5}
+
+  /* Log */
+  .log-card{background:#fff;border-radius:12px;padding:14px;margin-bottom:10px;border:1px solid #e8e8e0}
+  .log-header{font-size:13px;font-weight:600;margin-bottom:4px}
+  .log-meta{font-size:11px;color:#999;margin-bottom:8px}
+  .log-body{font-size:12px;color:#555;line-height:1.5}
+  .log-decision{display:inline-block;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;margin-top:8px}
+  .empty-state{text-align:center;padding:40px 20px;color:#aaa;font-size:14px}
+
+  /* Section titles */
+  .section-title{font-size:13px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px;margin-top:4px}
+
+  /* Filter bar */
+  .filter-bar{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+  .filter-pill{font-size:12px;font-weight:500;padding:6px 14px;border-radius:20px;border:1px solid #e8e8e0;background:#fff;cursor:pointer;white-space:nowrap;color:#666}
+  .filter-pill.active{background:#185FA5;color:#fff;border-color:#185FA5}
+
+  /* Loading */
+  .loading{text-align:center;padding:20px;color:#888;font-size:13px}
+  .dots span{animation:blink 1.2s infinite;font-size:20px}
+  .dots span:nth-child(2){animation-delay:0.2s}
+  .dots span:nth-child(3){animation-delay:0.4s}
+  @keyframes blink{0%,80%,100%{opacity:0.2}40%{opacity:1}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hdr">
+    <h1><span style="color:#185FA5">Six</span>Sense 🏏</h1>
+    <p>IPL 2026 Fantasy Advisor &nbsp;·&nbsp; Phase 1: Mar 28 – Apr 12</p>
+  </div>
+
+  <!-- Schedule -->
+  <div id="pane-schedule" class="pane active">
+    <div style="height:12px"></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="lbl">Total</div><div class="val">20</div></div>
+      <div class="stat-card"><div class="lbl">Transfers used</div><div class="val" id="stat-tx">0</div></div>
+      <div class="stat-card"><div class="lbl">Completed</div><div class="val" id="stat-done" style="color:#888">0</div></div>
+      <div class="stat-card"><div class="lbl">Upcoming</div><div class="val" id="stat-up" style="color:#185FA5">20</div></div>
+    </div>
+    <div class="filter-bar">
+      <button class="filter-pill active" onclick="setFilter('all',this)">All</button>
+      <button class="filter-pill" onclick="setFilter('upcoming',this)">Upcoming</button>
+      <button class="filter-pill" onclick="setFilter('done',this)">Completed</button>
+      <button class="filter-pill" onclick="setFilter('swaps',this)">Has AI swap</button>
+    </div>
+    <div id="match-list"></div>
+  </div>
+
+  <!-- Swaps -->
+  <div id="pane-swaps" class="pane">
+    <div style="height:12px"></div>
+    <p style="font-size:13px;color:#666;margin-bottom:14px;line-height:1.5">Accept or override each AI suggestion. Every decision is saved to your log.</p>
+    <div id="swap-list"></div>
+  </div>
+
+  <!-- Advisor -->
+  <div id="pane-advisor" class="pane">
+    <div style="height:12px"></div>
+    <div class="advisor-section">
+      <label>Match to analyse</label>
+      <select id="match-select"></select>
+      <label>Your current team & observations</label>
+      <textarea id="user-query" placeholder="e.g. I have Virat Kohli, Rohit Sharma, Hardik Pandya... thinking of swapping Kohli for Gill. Pitch at Wankhede suits top-order batters. What do you think?"></textarea>
+      <button class="ai-btn" id="ai-btn" onclick="getAIAdvice()">Get AI Advice ✦</button>
+      <div class="note">AI uses web search to check recent player form. Works best with Claude Pro.</div>
+    </div>
+    <div id="ai-response-area"></div>
+  </div>
+
+  <!-- Log -->
+  <div id="pane-log" class="pane">
+    <div style="height:12px"></div>
+    <div id="log-list"></div>
+    <div id="log-empty" class="empty-state">No decisions logged yet.<br>Accept or override swaps to start logging.</div>
+  </div>
+</div>
+
+<!-- Bottom Nav -->
+<nav class="nav">
+  <button class="nav-btn active" onclick="showTab('schedule',this)">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    <span>Schedule</span>
+  </button>
+  <button class="nav-btn" onclick="showTab('swaps',this)">
+    <svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+    <span>AI Swaps</span>
+  </button>
+  <button class="nav-btn" onclick="showTab('advisor',this)">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span>Advisor</span>
+  </button>
+  <button class="nav-btn" onclick="showTab('log',this)">
+    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+    <span>My Log</span>
+  </button>
+</nav>
+
+<script>
+const TODAY = '2026-03-12';
+
+const MATCHES = [
+  {id:1,n:'Match 1',teams:'RCB vs SRH',date:'2026-03-28',time:'7:30 PM IST',venue:'Chinnaswamy, Bengaluru',aiSwap:{out:'Opener A',in:'Travis Head',reason:'Head\'s explosive record at Chinnaswamy and against RCB spinners makes him a top pick. SRH\'s powerplay dominance suits him perfectly.'},userSwap:null},
+  {id:2,n:'Match 2',teams:'MI vs KKR',date:'2026-03-29',time:'7:30 PM IST',venue:'Wankhede, Mumbai',aiSwap:{out:'Rinku Singh',in:'Hardik Pandya',reason:'Wankhede is pace-friendly. Pandya\'s dual batting and bowling value gives maximum fantasy points. Rinku\'s opportunities are limited vs MI bowlers.'},userSwap:null},
+  {id:3,n:'Match 3',teams:'RR vs CSK',date:'2026-03-30',time:'7:30 PM IST',venue:'Barsapara, Guwahati',aiSwap:null},
+  {id:4,n:'Match 4',teams:'PBKS vs GT',date:'2026-03-31',time:'7:30 PM IST',venue:'PCA Stadium, Mullanpur',aiSwap:{out:'Shubman Gill',in:'Shreyas Iyer',reason:'Iyer\'s recent T20 form has been exceptional. PBKS\'s flat Mullanpur pitch favours his aggressive middle-order style. Strong captaincy candidate.'},userSwap:null},
+  {id:5,n:'Match 5',teams:'LSG vs DC',date:'2026-04-01',time:'7:30 PM IST',venue:'Ekana, Lucknow',aiSwap:null},
+  {id:6,n:'Match 6',teams:'KKR vs SRH',date:'2026-04-02',time:'7:30 PM IST',venue:'Eden Gardens, Kolkata',aiSwap:{out:'Pat Cummins',in:'Jasprit Bumrah',reason:'Eden Gardens historically favours spinners in the second half. Bumrah\'s death-over economy rate is far superior, plus batting bonus potential.'},userSwap:null},
+  {id:7,n:'Match 7',teams:'CSK vs PBKS',date:'2026-04-03',time:'7:30 PM IST',venue:'Chepauk, Chennai',aiSwap:null},
+  {id:8,n:'Match 8',teams:'DC vs MI',date:'2026-04-04',time:'3:30 PM IST',venue:'Arun Jaitley, Delhi',aiSwap:{out:'Axar Patel',in:'Rishabh Pant',reason:'Pant as wicket-keeper batter adds bonus points. Delhi pitch suits his aggressive approach and he\'s in red-hot form. Massive captain upside.'},userSwap:null},
+  {id:9,n:'Match 9',teams:'GT vs RR',date:'2026-04-04',time:'7:30 PM IST',venue:'Narendra Modi, Ahmedabad',aiSwap:null},
+  {id:10,n:'Match 10',teams:'SRH vs LSG',date:'2026-04-05',time:'3:30 PM IST',venue:'Rajiv Gandhi, Hyderabad',aiSwap:null},
+  {id:11,n:'Match 11',teams:'RCB vs CSK',date:'2026-04-05',time:'7:30 PM IST',venue:'Chinnaswamy, Bengaluru',aiSwap:{out:'Ruturaj Gaikwad',in:'Virat Kohli',reason:'Kohli vs CSK at Chinnaswamy is near-legendary. His record in this fixture is outstanding. Strong captain pick with 2x bonus upside.'},userSwap:null},
+  {id:12,n:'Match 12',teams:'KKR vs PBKS',date:'2026-04-06',time:'7:30 PM IST',venue:'Eden Gardens, Kolkata',aiSwap:null},
+  {id:13,n:'Match 13',teams:'RR vs MI',date:'2026-04-08',time:'3:30 PM IST',venue:'Barsapara, Guwahati',aiSwap:{out:'Rohit Sharma',in:'Riyan Parag',reason:'Parag\'s home ground advantage in Guwahati is massive — crowd boost + pitch knowledge. Great differential pick at lower ownership.'},userSwap:null},
+  {id:14,n:'Match 14',teams:'DC vs GT',date:'2026-04-08',time:'7:30 PM IST',venue:'Arun Jaitley, Delhi',aiSwap:null},
+  {id:15,n:'Match 15',teams:'KKR vs LSG',date:'2026-04-09',time:'7:30 PM IST',venue:'Eden Gardens, Kolkata',aiSwap:null},
+  {id:16,n:'Match 16',teams:'RR vs RCB',date:'2026-04-11',time:'3:30 PM IST',venue:'Barsapara, Guwahati',aiSwap:null},
+  {id:17,n:'Match 17',teams:'PBKS vs SRH',date:'2026-04-11',time:'7:30 PM IST',venue:'PCA Stadium, Mullanpur',aiSwap:{out:'Cameron Green',in:'Pat Cummins',reason:'Cummins\' recent T20 form has been superior. Mullanpur pitch conditions suit his bowling style and he adds lower-order batting value too.'},userSwap:null},
+  {id:18,n:'Match 18',teams:'CSK vs DC',date:'2026-04-12',time:'3:30 PM IST',venue:'Chepauk, Chennai',aiSwap:null},
+  {id:19,n:'Match 19',teams:'LSG vs GT',date:'2026-04-12',time:'3:30 PM IST',venue:'Ekana, Lucknow',aiSwap:null},
+  {id:20,n:'Match 20',teams:'MI vs RCB',date:'2026-04-12',time:'7:30 PM IST',venue:'Wankhede, Mumbai',aiSwap:{out:'Rajat Patidar',in:'Suryakumar Yadav',reason:'SKY\'s consistency at Wankhede is unmatched. Top T20 batter in the world, strong captain/vc candidate. Patidar\'s form has dipped recently.'},userSwap:null},
+];
+
+let decisionLog = [];
+try { decisionLog = JSON.parse(localStorage.getItem('sixsense_ipl2026')||'[]'); } catch(e){ decisionLog=[]; }
+let currentFilter = 'all';
+
+function getStatus(m){
+  if(m.date < TODAY) return 'done';
+  if(m.date === TODAY) return 'today';
+  return 'upcoming';
+}
+
+function saveLog(){try{localStorage.setItem('sixsense_ipl2026',JSON.stringify(decisionLog));}catch(e){}}
+
+function renderSchedule(){
+  const list = document.getElementById('match-list');
+  let done=0, upcoming=0;
+  const filtered = MATCHES.filter(m=>{
+    const s = getStatus(m);
+    if(s==='done') done++; else upcoming++;
+    if(currentFilter==='done') return s==='done';
+    if(currentFilter==='upcoming') return s!=='done';
+    if(currentFilter==='swaps') return !!m.aiSwap;
+    return true;
+  });
+  document.getElementById('stat-done').textContent=done;
+  document.getElementById('stat-up').textContent=upcoming;
+  const tx = decisionLog.filter(d=>d.decision==='accept').length;
+  document.getElementById('stat-tx').textContent=tx;
+  list.innerHTML = filtered.map(m=>{
+    const s = getStatus(m);
+    const badges = {done:'<span class="badge done">Completed</span>',today:'<span class="badge today">Today</span>',upcoming:'<span class="badge upcoming">Upcoming</span>'};
+    const logged = decisionLog.find(d=>d.matchId===m.id);
+    return `<div class="match-card ${s}">
+      <div class="match-meta">${m.n} &nbsp;·&nbsp; ${m.date.replace('2026-','')}</div>
+      <div class="match-teams">${m.teams}</div>
+      <div class="match-info">${m.time} &nbsp;·&nbsp; ${m.venue}</div>
+      <div class="match-footer">
+        ${badges[s]||''}
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${m.aiSwap&&!logged?'<span class="chip ai">AI swap ready</span>':''}
+          ${logged?`<span class="chip ai">${logged.decision==='accept'?'Swap accepted':logged.decision==='override'?'Overridden':'No change'}</span>`:''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setFilter(val, el){
+  currentFilter=val;
+  document.querySelectorAll('.filter-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  renderSchedule();
+}
+
+function renderSwaps(){
+  const list = document.getElementById('swap-list');
+  const swappable = MATCHES.filter(m=>m.aiSwap);
+  list.innerHTML = swappable.map(m=>{
+    const logged = decisionLog.find(d=>d.matchId===m.id);
+    const decideHtml = logged
+      ? `<div class="decided-label ${logged.decision==='accept'?'decided-accept':logged.decision==='override'?'decided-override':'decided-skip'}">${logged.decision==='accept'?'✓ Accepted AI swap':logged.decision==='override'?'↩ You overrode this':'— No change made'}</div>${logged.userDetail?`<div style="font-size:12px;color:#666;margin-top:6px">Your pick: ${logged.userDetail}</div>`:''}`
+      : `<div class="btn-row">
+          <button class="btn accept" onclick="decide(${m.id},'accept')">Accept</button>
+          <button class="btn override" onclick="doOverride(${m.id})">Override</button>
+          <button class="btn skip" onclick="decide(${m.id},'skip')">Skip</button>
+        </div>`;
+    return `<div class="swap-card">
+      <div class="swap-match-title">${m.n}: ${m.teams}</div>
+      <div class="swap-venue">${m.date.replace('2026-','')} · ${m.venue}</div>
+      <div class="swap-row">
+        <span class="tag-out">OUT: ${m.aiSwap.out}</span>
+        <span class="arrow">→</span>
+        <span class="tag-in">IN: ${m.aiSwap.in}</span>
+      </div>
+      <div class="reason">${m.aiSwap.reason}</div>
+      ${decideHtml}
+    </div>`;
+  }).join('');
+}
+
+function decide(id, decision, detail=''){
+  if(decisionLog.find(d=>d.matchId===id)) return;
+  const m = MATCHES.find(x=>x.id===id);
+  decisionLog.push({matchId:id,match:m.n,teams:m.teams,date:m.date,aiSuggestion:m.aiSwap,decision,userDetail:detail,ts:new Date().toISOString()});
+  saveLog();
+  renderSwaps();renderSchedule();renderLog();
+}
+
+function doOverride(id){
+  const m = MATCHES.find(x=>x.id===id);
+  const detail = prompt(`Your override for ${m.n} (${m.teams}):\n\nType your swap, e.g. "OUT: Rohit → IN: Gill"`, '');
+  if(detail && detail.trim()) decide(id,'override',detail.trim());
+}
+
+function renderLog(){
+  const logEl = document.getElementById('log-list');
+  const emptyEl = document.getElementById('log-empty');
+  if(!decisionLog.length){logEl.innerHTML='';emptyEl.style.display='block';return;}
+  emptyEl.style.display='none';
+  logEl.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div style="font-size:12px;color:#888">${decisionLog.length} decision${decisionLog.length!==1?'s':''} logged</div>
+    <div style="display:flex;gap:8px">
+      <button class="btn" style="font-size:12px;padding:6px 12px" onclick="exportLog()">Export CSV</button>
+      <button class="btn skip" style="font-size:12px;padding:6px 12px" onclick="clearLog()">Clear all</button>
+    </div>
+  </div>` + [...decisionLog].reverse().map(entry=>{
+    const colours = {accept:'decided-accept',override:'decided-override',skip:'decided-skip'};
+    const labels = {accept:'AI accepted',override:'User override',skip:'No change'};
+    return `<div class="log-card">
+      <div class="log-header">${entry.match}: ${entry.teams}</div>
+      <div class="log-meta">${entry.date.replace('2026-','')} · ${new Date(entry.ts).toLocaleString()}</div>
+      <div class="log-body">
+        <div>AI: OUT ${entry.aiSuggestion.out} → IN ${entry.aiSuggestion.in}</div>
+        ${entry.userDetail?`<div style="margin-top:4px">Your pick: ${entry.userDetail}</div>`:''}
+      </div>
+      <span class="log-decision ${colours[entry.decision]||''}" style="padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600">${labels[entry.decision]||entry.decision}</span>
+    </div>`;
+  }).join('');
+}
+
+function populateMatchSelect(){
+  const sel = document.getElementById('match-select');
+  sel.innerHTML = MATCHES.filter(m=>getStatus(m)!=='done').map(m=>`<option value="${m.id}">${m.n}: ${m.teams} (${m.date.replace('2026-','')})</option>`).join('');
+}
+
+async function getAIAdvice(){
+  const matchId = parseInt(document.getElementById('match-select').value);
+  const match = MATCHES.find(m=>m.id===matchId);
+  const userNote = document.getElementById('user-query').value.trim();
+  const area = document.getElementById('ai-response-area');
+  const btn = document.getElementById('ai-btn');
+  btn.disabled=true; btn.textContent='Analysing...';
+  area.innerHTML=`<div class="ai-response loading"><div class="dots"><span>.</span><span>.</span><span>.</span></div><div style="margin-top:8px">Checking player form and pitch conditions...</div></div>`;
+  const prompt=`You are an expert IPL fantasy cricket advisor helping a fan optimise their Dream11 team.
+
+Match: ${match.n} — ${match.teams}
+Date: ${match.date} at ${match.time}
+Venue: ${match.venue}
+
+User notes: ${userNote||'No specific notes. Give general pre-match fantasy advice.'}
+
+Please provide concise, actionable advice:
+1. Top 3 player picks with brief reasoning
+2. Captain recommendation (2x points) and Vice-captain (1.5x)
+3. One differential pick (low ownership, high upside)
+4. One player to avoid and why
+5. Key venue/pitch factor
+
+Keep it short and practical.`;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,tools:[{type:'web_search_20250305',name:'web_search'}],messages:[{role:'user',content:prompt}]})});
+    const data=await res.json();
+    const text=data.content.filter(b=>b.type==='text').map(b=>b.text).join('\n').trim();
+    area.innerHTML=`<div class="ai-response">${text||'No response. Please try again.'}</div>`;
+  }catch(e){
+    area.innerHTML=`<div class="ai-response" style="color:#A32D2D">Could not reach AI. Check your connection and try again.</div>`;
+  }
+  btn.disabled=false; btn.textContent='Get AI Advice ✦';
+}
+
+function clearLog(){
+  if(!confirm('Clear all logged decisions? This cannot be undone.')) return;
+  decisionLog=[];
+  saveLog();
+  renderSwaps();renderSchedule();renderLog();
+}
+
+function exportLog(){
+  if(!decisionLog.length) return;
+  const rows=[['Match','Teams','Date','AI Out','AI In','Your Decision','Your Pick','Logged At']];
+  decisionLog.forEach(e=>{
+    rows.push([e.match,e.teams,e.date,e.aiSuggestion.out,e.aiSuggestion.in,e.decision,e.userDetail||'',new Date(e.ts).toLocaleString()]);
+  });
+  const csv=rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download='sixsense-ipl2026-log.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function showTab(name, el){
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('pane-'+name).classList.add('active');
+  el.classList.add('active');
+}
+
+renderSchedule();renderSwaps();renderLog();populateMatchSelect();
+</script>
+</body>
+</html>
